@@ -45,7 +45,7 @@ export async function GET() {
   try {
     await connectToDatabase();
     const quote = await getStoredMarketValuationPrice(STOCK_CODE);
-    if (!quote) return NextResponse.json({ error: "尚未儲存價格，請先手動取得盤中價格。" }, { status: 404 });
+    if (!quote) return NextResponse.json({ error: "尚未儲存收盤價，請先手動更新最近收盤價。" }, { status: 404 });
     return await buildQuoteResponse(auth.user.id, quote);
   } catch (error) {
     console.error("Failed to read stored market quote", error);
@@ -67,7 +67,7 @@ export async function POST() {
     });
 
     return NextResponse.json({
-      message: `${write.quote.quoteDate} 收盤價 NT$ ${write.quote.close.toFixed(2)} 已儲存。`,
+      message: `${write.quote.quoteDate} 一般交易時段收盤價 NT$ ${write.quote.close.toFixed(2)} ${write.modifiedCount + write.upsertedCount > 0 ? "已儲存。" : "已是資料庫中的最新價格。"}`,
       quote: write.quote,
       write: {
         matchedCount: write.matchedCount,

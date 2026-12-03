@@ -120,7 +120,7 @@ export default function ImportPositionPage() {
           <div className="rounded-2xl border border-violet-400/20 bg-violet-400/10 p-5">
             <p className="text-xs font-bold tracking-wider text-violet-200/70">市值與損益</p>
             <p className="mt-2 text-base font-bold text-white">匯入後將依資料庫中最近儲存的價格計算</p>
-            <p className="mt-2 text-xs leading-5 text-slate-400">不需要手動輸入帳面價值；請在交易日到儀表板手動取得 00631L 盤中成交價。</p>
+            <p className="mt-2 text-xs leading-5 text-slate-400">不需要手動輸入帳面價值；請到儀表板手動更新 00631L 最近一次一般交易時段收盤價。</p>
           </div>
 
           {status && (
