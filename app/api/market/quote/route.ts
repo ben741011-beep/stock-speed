@@ -3,9 +3,9 @@ import { requireAppOwner } from "@/lib/app-owner-api";
 import { getPositionAccounting } from "@/lib/positionAccounting";
 import { calculateNetMarketValue } from "@/lib/trading";
 import { connectToDatabase } from "@/lib/mongodb";
-import { fetchLatestTwseClosingPrice } from "@/lib/twseQuote";
+import { fetchLatestTwseIntradayPrice } from "@/lib/twseIntradayQuote";
 import { ExposureRecordModel } from "@/models/ExposureRecord";
-import { upsertStockClosingPrice } from "@/models/StockClosingPrice";
+import { upsertStockIntradayPrice } from "@/models/StockIntradayPrice";
 import { getStoredMarketValuationPrice } from "@/models/MarketValuationPrice";
 
 const STOCK_CODE = "00631L";
@@ -45,7 +45,7 @@ export async function GET() {
   try {
     await connectToDatabase();
     const quote = await getStoredMarketValuationPrice(STOCK_CODE);
-    if (!quote) return NextResponse.json({ error: "尚未儲存收盤價，請先手動更新最近收盤價。" }, { status: 404 });
+    if (!quote) return NextResponse.json({ error: "尚未儲存盤中成交價，請先手動更新最近成交價。" }, { status: 404 });
     return await buildQuoteResponse(auth.user.id, quote);
   } catch (error) {
     console.error("Failed to read stored market quote", error);
@@ -59,15 +59,15 @@ export async function POST() {
 
   try {
     await connectToDatabase();
-    const fetched = await fetchLatestTwseClosingPrice(STOCK_CODE);
-    const write = await upsertStockClosingPrice({
+    const fetched = await fetchLatestTwseIntradayPrice(STOCK_CODE);
+    const write = await upsertStockIntradayPrice({
       stockCode: fetched.symbol,
-      close: fetched.price,
-      quoteDate: fetched.quoteDate,
+      price: fetched.price,
+      quoteAt: fetched.quoteAt,
     });
 
     return NextResponse.json({
-      message: `${write.quote.quoteDate} 一般交易時段收盤價 NT$ ${write.quote.close.toFixed(2)} ${write.modifiedCount + write.upsertedCount > 0 ? "已儲存。" : "已是資料庫中的最新價格。"}`,
+      message: `${fetched.quoteDate} ${fetched.quoteTime} 最近成交價 NT$ ${write.quote.price.toFixed(2)} ${write.modifiedCount + write.upsertedCount > 0 ? "已儲存。" : "已是資料庫中的最新價格。"}`,
       quote: write.quote,
       write: {
         matchedCount: write.matchedCount,
@@ -76,7 +76,7 @@ export async function POST() {
       },
     });
   } catch (error) {
-    console.error("Failed to refresh market quote", error);
-    return NextResponse.json({ error: error instanceof Error ? error.message : "無法更新收盤價。" }, { status: 502 });
+    console.error("Failed to refresh intraday market quote", error);
+    return NextResponse.json({ error: error instanceof Error ? error.message : "無法更新最近成交價。" }, { status: 502 });
   }
 }
